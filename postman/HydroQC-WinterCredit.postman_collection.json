@@ -1,0 +1,352 @@
+{
+  "info": {
+    "name": "HydroQC Winter Credit",
+    "description": "Parameterized requests behind the Hydro-Quebec Winter Credit automation.\n\nEvery key, private ID and private URI is a Postman variable. Import postman/HydroQC.example.postman_environment.json, fill it in Postman (mark secrets as 'secret'), and never commit a filled environment or re-export this collection with real values.\n\nPublic endpoints are collection variables with default values; you can override them in the environment.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1 Hydro-Quebec open data (public)",
+      "auth": { "type": "noauth" },
+      "item": [
+        {
+          "name": "Upcoming peak events",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{hq_api_url}}?where=offre=\"{{hq_offer}}\" and datefin > now()&order_by=datedebut&limit=20",
+              "host": ["{{hq_api_url}}"],
+              "query": [
+                { "key": "where", "value": "offre=\"{{hq_offer}}\" and datefin > now()" },
+                { "key": "order_by", "value": "datedebut" },
+                { "key": "limit", "value": "20" }
+              ]
+            },
+            "description": "Events not finished yet. datedebut/datefin are UTC; convert to America/Toronto. CPC-D = Winter Credit Option (Rate D)."
+          },
+          "response": []
+        },
+        {
+          "name": "Past peak events (last 400 days)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{hq_api_url}}?where=offre=\"{{hq_offer}}\" and datedebut > now(days=-400)&order_by=datedebut desc&limit=100",
+              "host": ["{{hq_api_url}}"],
+              "query": [
+                { "key": "where", "value": "offre=\"{{hq_offer}}\" and datedebut > now(days=-400)" },
+                { "key": "order_by", "value": "datedebut desc" },
+                { "key": "limit", "value": "100" }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2 Google Nest (Smart Device Management)",
+      "description": "OAuth 2.0 authorization code flow through the Nest Partner Connections Manager. Set your OAuth consent screen to 'In production', or refresh tokens expire after 7 days.",
+      "auth": {
+        "type": "oauth2",
+        "oauth2": [
+          { "key": "grant_type", "value": "authorization_code", "type": "string" },
+          { "key": "authUrl", "value": "https://nestservices.google.com/partnerconnections/{{nest_project_id}}/auth", "type": "string" },
+          { "key": "accessTokenUrl", "value": "{{google_token_url}}", "type": "string" },
+          { "key": "clientId", "value": "{{google_client_id}}", "type": "string" },
+          { "key": "clientSecret", "value": "{{google_client_secret}}", "type": "string" },
+          { "key": "scope", "value": "https://www.googleapis.com/auth/sdm.service", "type": "string" },
+          { "key": "redirect_uri", "value": "{{google_redirect_uri}}", "type": "string" },
+          {
+            "key": "authRequestParams",
+            "value": [
+              { "key": "access_type", "value": "offline", "enabled": true, "send_as": "request_url" },
+              { "key": "prompt", "value": "consent", "enabled": true, "send_as": "request_url" }
+            ],
+            "type": "any"
+          },
+          { "key": "tokenName", "value": "nest", "type": "string" },
+          { "key": "addTokenTo", "value": "header", "type": "string" }
+        ]
+      },
+      "item": [
+        {
+          "name": "List devices",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{nest_api_base}}/enterprises/{{nest_project_id}}/devices",
+              "host": ["{{nest_api_base}}"],
+              "path": ["enterprises", "{{nest_project_id}}", "devices"]
+            },
+            "description": "The thermostat's device ID is the last segment of its 'name'."
+          },
+          "response": []
+        },
+        {
+          "name": "Get thermostat",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{nest_api_base}}/enterprises/{{nest_project_id}}/devices/{{nest_device_id}}",
+              "host": ["{{nest_api_base}}"],
+              "path": ["enterprises", "{{nest_project_id}}", "devices", "{{nest_device_id}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Set heat setpoint",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"command\": \"sdm.devices.commands.ThermostatTemperatureSetpoint.SetHeat\",\n  \"params\": { \"heatCelsius\": 21 }\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{nest_api_base}}/enterprises/{{nest_project_id}}/devices/{{nest_device_id}}:executeCommand",
+              "host": ["{{nest_api_base}}"],
+              "path": ["enterprises", "{{nest_project_id}}", "devices", "{{nest_device_id}}:executeCommand"]
+            },
+            "description": "Fails while Eco is on. Lasts until the next change in the Nest's own schedule."
+          },
+          "response": []
+        },
+        {
+          "name": "Eco on",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"command\": \"sdm.devices.commands.ThermostatEco.SetMode\",\n  \"params\": { \"mode\": \"MANUAL_ECO\" }\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{nest_api_base}}/enterprises/{{nest_project_id}}/devices/{{nest_device_id}}:executeCommand",
+              "host": ["{{nest_api_base}}"],
+              "path": ["enterprises", "{{nest_project_id}}", "devices", "{{nest_device_id}}:executeCommand"]
+            },
+            "description": "Eco temperatures are set in the Nest app; the API cannot change them."
+          },
+          "response": []
+        },
+        {
+          "name": "Eco off",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"command\": \"sdm.devices.commands.ThermostatEco.SetMode\",\n  \"params\": { \"mode\": \"OFF\" }\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{nest_api_base}}/enterprises/{{nest_project_id}}/devices/{{nest_device_id}}:executeCommand",
+              "host": ["{{nest_api_base}}"],
+              "path": ["enterprises", "{{nest_project_id}}", "devices", "{{nest_device_id}}:executeCommand"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3 Tesla Fleet API",
+      "description": "Reads work directly against the Fleet API. Commands must be signed (Vehicle Command Protocol) for most cars: send them through your signing proxy ({{tesla_proxy_url}}, e.g. Tesla's tesla-http-proxy), or let the cloud function sign them (TESLA_MODE=fleet).",
+      "auth": {
+        "type": "oauth2",
+        "oauth2": [
+          { "key": "grant_type", "value": "authorization_code", "type": "string" },
+          { "key": "authUrl", "value": "{{tesla_auth_url}}", "type": "string" },
+          { "key": "accessTokenUrl", "value": "{{tesla_token_url}}", "type": "string" },
+          { "key": "clientId", "value": "{{tesla_client_id}}", "type": "string" },
+          { "key": "clientSecret", "value": "{{tesla_client_secret}}", "type": "string" },
+          { "key": "scope", "value": "openid offline_access vehicle_device_data vehicle_charging_cmds", "type": "string" },
+          { "key": "redirect_uri", "value": "{{tesla_redirect_uri}}", "type": "string" },
+          {
+            "key": "tokenRequestParams",
+            "value": [
+              { "key": "audience", "value": "{{tesla_api_base}}", "enabled": true, "send_as": "request_body" }
+            ],
+            "type": "any"
+          },
+          { "key": "client_authentication", "value": "body", "type": "string" },
+          { "key": "tokenName", "value": "tesla", "type": "string" },
+          { "key": "addTokenTo", "value": "header", "type": "string" }
+        ]
+      },
+      "item": [
+        {
+          "name": "List vehicles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{tesla_api_base}}/api/1/vehicles",
+              "host": ["{{tesla_api_base}}"],
+              "path": ["api", "1", "vehicles"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Vehicle state (does not wake the car)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{tesla_api_base}}/api/1/vehicles/{{tesla_vin}}",
+              "host": ["{{tesla_api_base}}"],
+              "path": ["api", "1", "vehicles", "{{tesla_vin}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Charge state",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{tesla_api_base}}/api/1/vehicles/{{tesla_vin}}/vehicle_data?endpoints=charge_state",
+              "host": ["{{tesla_api_base}}"],
+              "path": ["api", "1", "vehicles", "{{tesla_vin}}", "vehicle_data"],
+              "query": [{ "key": "endpoints", "value": "charge_state" }]
+            },
+            "description": "Returns HTTP 408 while the car is asleep."
+          },
+          "response": []
+        },
+        {
+          "name": "Wake up",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{tesla_api_base}}/api/1/vehicles/{{tesla_vin}}/wake_up",
+              "host": ["{{tesla_api_base}}"],
+              "path": ["api", "1", "vehicles", "{{tesla_vin}}", "wake_up"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Charge stop (via signing proxy)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": { "mode": "raw", "raw": "{}", "options": { "raw": { "language": "json" } } },
+            "url": {
+              "raw": "{{tesla_proxy_url}}/api/1/vehicles/{{tesla_vin}}/command/charge_stop",
+              "host": ["{{tesla_proxy_url}}"],
+              "path": ["api", "1", "vehicles", "{{tesla_vin}}", "command", "charge_stop"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Charge start (via signing proxy)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": { "mode": "raw", "raw": "{}", "options": { "raw": { "language": "json" } } },
+            "url": {
+              "raw": "{{tesla_proxy_url}}/api/1/vehicles/{{tesla_vin}}/command/charge_start",
+              "host": ["{{tesla_proxy_url}}"],
+              "path": ["api", "1", "vehicles", "{{tesla_vin}}", "command", "charge_start"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4 Tesla one-time setup",
+      "description": "Partner registration. Host your public key at https://{{tesla_domain}}/.well-known/appspecific/com.tesla.3p.public-key.pem first. The partner token is saved to the (git-ignored) environment, never to the collection.",
+      "auth": { "type": "noauth" },
+      "item": [
+        {
+          "name": "Partner token (client credentials)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.access_token) { pm.environment.set('tesla_partner_token', body.access_token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "grant_type", "value": "client_credentials" },
+                { "key": "client_id", "value": "{{tesla_client_id}}" },
+                { "key": "client_secret", "value": "{{tesla_client_secret}}" },
+                { "key": "scope", "value": "openid vehicle_device_data vehicle_charging_cmds" },
+                { "key": "audience", "value": "{{tesla_api_base}}" }
+              ]
+            },
+            "url": { "raw": "{{tesla_token_url}}", "host": ["{{tesla_token_url}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Register partner domain",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tesla_partner_token}}", "type": "string" }] },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"domain\": \"{{tesla_domain}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{tesla_api_base}}/api/1/partner_accounts",
+              "host": ["{{tesla_api_base}}"],
+              "path": ["api", "1", "partner_accounts"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Check registered public key",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tesla_partner_token}}", "type": "string" }] },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{tesla_api_base}}/api/1/partner_accounts/public_key?domain={{tesla_domain}}",
+              "host": ["{{tesla_api_base}}"],
+              "path": ["api", "1", "partner_accounts", "public_key"],
+              "query": [{ "key": "domain", "value": "{{tesla_domain}}" }]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    { "key": "hq_api_url", "value": "https://donnees.hydroquebec.com/api/explore/v2.1/catalog/datasets/evenements-pointe/records", "type": "string" },
+    { "key": "hq_offer", "value": "CPC-D", "type": "string" },
+    { "key": "google_token_url", "value": "https://oauth2.googleapis.com/token", "type": "string" },
+    { "key": "nest_api_base", "value": "https://smartdevicemanagement.googleapis.com/v1", "type": "string" },
+    { "key": "tesla_auth_url", "value": "https://auth.tesla.com/oauth2/v3/authorize", "type": "string" },
+    { "key": "tesla_token_url", "value": "https://fleet-auth.prd.vn.cloud.tesla.com/oauth2/v3/token", "type": "string" },
+    { "key": "tesla_api_base", "value": "https://fleet-api.prd.na.vn.cloud.tesla.com", "type": "string" }
+  ]
+}

@@ -1,0 +1,15 @@
+# Only the function code is uploaded to Cloud Build.
+.gcloudignore
+.git/
+.gitignore
+.gitattributes
+.github/
+deploy/
+docs/
+postman/
+tests/
+tools/
+*.md
+__pycache__/
+.venv/
+venv/

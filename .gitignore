@@ -1,0 +1,20 @@
+# --- Secrets and private configuration: never commit -------------------------
+deploy/config.env
+*.env
+!*.env.example
+*.pem
+*.key
+secrets/
+*.postman_environment.json
+!*.example.postman_environment.json
+# Exported Postman collections can embed OAuth client secrets; only the
+# parameterized collection in postman/ belongs in this repository.
+*.postman_collection.json
+!postman/HydroQC-WinterCredit.postman_collection.json
+
+# --- Python -------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/

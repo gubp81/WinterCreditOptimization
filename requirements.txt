@@ -1,0 +1,5 @@
+functions-framework>=3.8,<4
+google-cloud-firestore>=2.19,<3
+tzdata>=2024.1
+# Signs Tesla vehicle commands in-process (only used when TESLA_MODE=fleet).
+tesla-fleet-api>=1.21,<2
