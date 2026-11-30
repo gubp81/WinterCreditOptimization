@@ -4,7 +4,11 @@ deploy/config.env
 !*.env.example
 *.pem
 *.key
+*.p12
+*.pfx
 secrets/
+# OAuth client files downloaded from Google Cloud hold the client secret.
+client_secret*.json
 *.postman_environment.json
 !*.example.postman_environment.json
 # Exported Postman collections can embed OAuth client secrets; only the

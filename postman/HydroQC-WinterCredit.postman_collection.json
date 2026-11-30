@@ -15,10 +15,10 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{hq_api_url}}?where=offre=\"{{hq_offer}}\" and datefin > now()&order_by=datedebut&limit=20",
+              "raw": "{{hq_api_url}}?where=offre like \"{{hq_offer}}\" and datefin > now()&order_by=datedebut&limit=20",
               "host": ["{{hq_api_url}}"],
               "query": [
-                { "key": "where", "value": "offre=\"{{hq_offer}}\" and datefin > now()" },
+                { "key": "where", "value": "offre like \"{{hq_offer}}\" and datefin > now()" },
                 { "key": "order_by", "value": "datedebut" },
                 { "key": "limit", "value": "20" }
               ]
@@ -33,10 +33,10 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{hq_api_url}}?where=offre=\"{{hq_offer}}\" and datedebut > now(days=-400)&order_by=datedebut desc&limit=100",
+              "raw": "{{hq_api_url}}?where=offre like \"{{hq_offer}}\" and datedebut > now(days=-400)&order_by=datedebut desc&limit=100",
               "host": ["{{hq_api_url}}"],
               "query": [
-                { "key": "where", "value": "offre=\"{{hq_offer}}\" and datedebut > now(days=-400)" },
+                { "key": "where", "value": "offre like \"{{hq_offer}}\" and datedebut > now(days=-400)" },
                 { "key": "order_by", "value": "datedebut desc" },
                 { "key": "limit", "value": "100" }
               ]
@@ -48,7 +48,7 @@
     },
     {
       "name": "2 Google Nest (Smart Device Management)",
-      "description": "OAuth 2.0 authorization code flow through the Nest Partner Connections Manager. Set your OAuth consent screen to 'In production', or refresh tokens expire after 7 days.",
+      "description": "OAuth 2.0 authorization code flow through the Nest Partner Connections Manager. In Google Auth Platform > Audience, publish the app ('In production'), or refresh tokens expire after 7 days.",
       "auth": {
         "type": "oauth2",
         "oauth2": [

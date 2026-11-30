@@ -232,7 +232,7 @@ class Settings:
                 api_base=e.get_str("TESLA_API_BASE", TESLA_API_BASE_DEFAULT),
                 proxy_url=e.get_str("TESLA_PROXY_URL"),
                 proxy_token=e.get_str("TESLA_PROXY_TOKEN"),
-                wake_timeout_s=e.get_int("TESLA_WAKE_TIMEOUT_S", 60),
+                wake_timeout_s=e.get_int("TESLA_WAKE_TIMEOUT_S", 90),
                 hold_during_event=e.get_bool("TESLA_HOLD_DURING_EVENT", True),
                 anchor_charge=e.get_bool("TESLA_ANCHOR_CHARGE", False),
                 resume_grace_minutes=e.get_int("TESLA_RESUME_GRACE_MINUTES", 60),

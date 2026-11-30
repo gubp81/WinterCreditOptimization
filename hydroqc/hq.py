@@ -16,16 +16,34 @@ EVENTS_KEY = "events"
 Fetcher = Callable[[str, str], list[PeakEvent]]
 
 
+def offer_matches(name: str, offer: str) -> bool:
+    """True for the offer code itself and for its long name, e.g. "Crédit hivernal Résidentiel (CPC-D)".
+
+    Hydro-Quebec's 2026-2027 offer list names the Winter Credit signal that way,
+    where earlier seasons used the bare code "CPC-D".
+    """
+    name = name.strip()
+    return name == offer or name.endswith(f"({offer})")
+
+
 def fetch_events(api_url: str, offer: str, timeout: float = 20) -> list[PeakEvent]:
-    """Upcoming and in-progress events for one offer (e.g. CPC-D = Winter Credit, Rate D)."""
+    """Upcoming and in-progress events for one offer (e.g. CPC-D = Winter Credit, Rate D).
+
+    The server-side `like` also matches the offer's long name. The exact check
+    after it keeps any other offer whose name merely contains the same words out.
+    """
     safe_offer = offer.replace("\\", "\\\\").replace('"', '\\"')
     params = {
-        "where": f'offre="{safe_offer}" and datefin > now()',
+        "where": f'offre like "{safe_offer}" and datefin > now()',
         "order_by": "datedebut",
         "limit": "20",
     }
     data = request_json("GET", api_url, params=params, timeout=timeout)
-    return parse_hq_records(data.get("results") or [])
+    records = [r for r in data.get("results") or [] if offer_matches(str(r.get("offre") or ""), offer)]
+    unique: dict[tuple[datetime, datetime], PeakEvent] = {}
+    for event in parse_hq_records(records):  # one event even if both names list it
+        unique.setdefault((event.start, event.end), event)
+    return sorted(unique.values())
 
 
 class EventSource:

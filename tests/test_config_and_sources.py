@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 from unittest import mock
 
 from hydroqc.config import ConfigError, Settings, apply_runtime_overrides, public_view
-from hydroqc.hq import EventSource
+from hydroqc.hq import EventSource, fetch_events, offer_matches
 from hydroqc.planner import PeakEvent
 from hydroqc.store import MemoryStore
 from hydroqc.tesla import TeslaTokens
@@ -118,6 +118,36 @@ class EventSourceTests(unittest.TestCase):
         self.fail = True
         other = Settings.from_env({**NO_NEST, "HQ_OFFER": "TPC-DPC"})
         self.assertEqual(EventSource(other, self.store, fetch=self.fetch)(datetime(2026, 12, 14, 12, 5, tzinfo=UTC)), [])
+
+
+class FeedTests(unittest.TestCase):
+    """The 2026-2027 offer list renames CPC-D to "Crédit hivernal Résidentiel (CPC-D)"."""
+
+    RECORDS = [
+        {"offre": "CPC-D", "datedebut": "2026-12-15T11:00:00+00:00", "datefin": "2026-12-15T15:00:00+00:00"},
+        {"offre": "Crédit hivernal Résidentiel (CPC-D)", "datedebut": "2026-12-16T21:00:00+00:00", "datefin": "2026-12-17T01:00:00+00:00"},
+        {"offre": "Crédit hivernal Affaires (CPC-G)", "datedebut": "2026-12-17T11:00:00+00:00", "datefin": "2026-12-17T15:00:00+00:00"},
+        {"offre": "Flex Résidentiel (TPC-DPC)", "datedebut": "2026-12-18T11:00:00+00:00", "datefin": "2026-12-18T15:00:00+00:00"},
+        {"offre": "Essai CPC-D", "datedebut": "2026-12-19T11:00:00+00:00", "datefin": "2026-12-19T15:00:00+00:00"},
+    ]
+
+    def test_both_names_of_the_offer_match_and_nothing_else(self):
+        with mock.patch("hydroqc.hq.request_json", return_value={"results": self.RECORDS}) as request:
+            events = fetch_events("https://feed.example/records", "CPC-D")
+        self.assertEqual([e.offer for e in events], ["CPC-D", "Crédit hivernal Résidentiel (CPC-D)"])
+        self.assertEqual(request.call_args.kwargs["params"]["where"], 'offre like "CPC-D" and datefin > now()')
+
+    def test_an_event_listed_under_both_names_counts_once(self):
+        twice = [dict(self.RECORDS[0]), dict(self.RECORDS[0], offre="Crédit hivernal Résidentiel (CPC-D)")]
+        with mock.patch("hydroqc.hq.request_json", return_value={"results": twice}):
+            self.assertEqual(len(fetch_events("https://feed.example/records", "CPC-D")), 1)
+
+    def test_offer_names(self):
+        self.assertTrue(offer_matches(" CPC-D ", "CPC-D"))
+        self.assertTrue(offer_matches("Flex Résidentiel (TPC-DPC)", "TPC-DPC"))
+        self.assertTrue(offer_matches("Crédit hivernal Résidentiel (CPC-D)", "Crédit hivernal Résidentiel (CPC-D)"))
+        self.assertFalse(offer_matches("CPC-DX", "CPC-D"))
+        self.assertFalse(offer_matches("Crédit hivernal Affaires (CPC-G)", "CPC-D"))
 
 
 class TeslaTokenTests(unittest.TestCase):

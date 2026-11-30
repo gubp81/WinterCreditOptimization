@@ -1,8 +1,10 @@
 """Google Nest thermostat through the Smart Device Management (SDM) API.
 
 The SDM API cannot edit the thermostat's own schedule; it sends live commands.
-A manual setpoint lasts until the next change in the Nest schedule, while Eco
-mode stays on until it is turned off, which is why Eco is the default setback.
+A manual setpoint lasts until the next change in the Nest schedule. On the Nest
+Learning Thermostat (3rd gen or earlier) and the Thermostat E, manual Eco stays on
+until it is turned off; on the Nest Thermostat (2020) the schedule overrides it.
+The default setback is a setpoint (SETBACK_MODE=setpoint).
 """
 
 from __future__ import annotations

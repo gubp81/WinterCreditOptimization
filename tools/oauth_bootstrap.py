@@ -29,6 +29,8 @@ import urllib.request
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
 NEST_AUTH_URL = "https://nestservices.google.com/partnerconnections/{project_id}/auth"
 NEST_SCOPE = "https://www.googleapis.com/auth/sdm.service"
+NEST_API_BASE = "https://smartdevicemanagement.googleapis.com/v1"
+NEST_THERMOSTAT = "sdm.devices.types.THERMOSTAT"
 TESLA_AUTH_URL = "https://auth.tesla.com/oauth2/v3/authorize"
 TESLA_TOKEN_URL = "https://fleet-auth.prd.vn.cloud.tesla.com/oauth2/v3/token"
 TESLA_API_BASE = "https://fleet-api.prd.na.vn.cloud.tesla.com"
@@ -111,7 +113,8 @@ def cmd_google(args: argparse.Namespace) -> None:
             "state": state,
         }
     )
-    say("Open this link, sign in with the account that owns the Nest, and allow the thermostat:\n")
+    say("Open this link, sign in with the account that owns the Nest, and allow the thermostat.")
+    say("If Google says it hasn't verified the app, choose Advanced > Go to the app (unsafe):\n")
     say(NEST_AUTH_URL.format(project_id=urllib.parse.quote(project_id)) + "?" + query)
     code = read_code(state)
     tokens = http(
@@ -126,6 +129,27 @@ def cmd_google(args: argparse.Namespace) -> None:
         },
     )
     emit_refresh_token(tokens)
+    list_thermostats(project_id, tokens.get("access_token"))
+
+
+def list_thermostats(project_id: str, access_token: str | None) -> None:
+    """Make the first devices.list call, which completes the Device Access authorization,
+    and show the thermostat IDs for NEST_DEVICE_ID. Never fails the run: the refresh
+    token is already on stdout."""
+    if not access_token:
+        return
+    base = os.environ.get("NEST_API_BASE", NEST_API_BASE).rstrip("/")
+    try:
+        data = http("GET", f"{base}/enterprises/{urllib.parse.quote(project_id)}/devices", bearer=access_token)
+    except (SystemExit, OSError) as exc:
+        say(f"\nCould not list the devices: {exc}")
+        say("Enable the Smart Device Management API in the Google Cloud project that owns the OAuth client.")
+        return
+    thermostats = [d for d in data.get("devices", []) if d.get("type") == NEST_THERMOSTAT]
+    say(f"\nDevice Access authorization complete. Thermostats: {len(thermostats)}")
+    for device in thermostats:
+        room = next((r.get("displayName") for r in device.get("parentRelations", []) if r.get("displayName")), "")
+        say(f"  NEST_DEVICE_ID={device.get('name', '').rsplit('/', 1)[-1]}  {room}".rstrip())
 
 
 def cmd_tesla_login(args: argparse.Namespace) -> None:
@@ -140,6 +164,9 @@ def cmd_tesla_login(args: argparse.Namespace) -> None:
             "redirect_uri": redirect_uri,
             "scope": TESLA_USER_SCOPES,
             "state": state,
+            # Without this the consent screen lets scopes be unticked, which would leave a
+            # token that cannot stop charging.
+            "require_requested_scopes": "true",
         }
     )
     say("Open this link, sign in to your Tesla account and approve the requested access:\n")
@@ -162,7 +189,9 @@ def cmd_tesla_login(args: argparse.Namespace) -> None:
 
 def cmd_tesla_register(args: argparse.Namespace) -> None:
     client_id = need(args.client_id, "--client-id", "TESLA_CLIENT_ID")
-    domain = need(args.domain, "--domain", "TESLA_DOMAIN").removeprefix("https://").strip("/")
+    # Tesla requires a lowercase domain that shares its root with an allowed origin of the app.
+    domain = need(args.domain, "--domain", "TESLA_DOMAIN").strip().lower()
+    domain = domain.removeprefix("https://").removeprefix("http://").strip("/")
     key_url = f"https://{domain}{KEY_PATH}"
     say(f"Checking {key_url} ...")
     try:
@@ -191,7 +220,17 @@ def cmd_tesla_register(args: argparse.Namespace) -> None:
         bearer=partner["access_token"],
     )
     say("Partner registration:", json.dumps(result.get("response", result))[:500])
-    say(f"\nNext, on a phone with the Tesla app, near the car, open: https://tesla.com/_ak/{domain}")
+    try:  # free call that proves Tesla now knows the key for this domain
+        check = http(
+            "GET",
+            f"{args.audience}/api/1/partner_accounts/public_key?domain={urllib.parse.quote(domain)}",
+            bearer=partner["access_token"],
+        )
+        say("Registered public key:", json.dumps(check.get("response", check))[:300])
+    except SystemExit as exc:
+        say(f"Could not read the registration back: {exc}")
+    say("\nNext: run tesla-login. Only after that, on a phone with the Tesla app, near the car, open:")
+    say(f"  https://tesla.com/_ak/{domain}   (add ?vin=<VIN> if your account has several cars)")
 
 
 def main() -> None:

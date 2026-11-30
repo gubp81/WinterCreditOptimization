@@ -1,10 +1,19 @@
 # Only the function code is uploaded to Cloud Build.
+# gcloud reads only this file, so .gitignore is pulled in explicitly, and the
+# secret patterns are repeated as a second safeguard (a key file left in the
+# folder would otherwise be uploaded with the source).
+#!include:.gitignore
+*.pem
+*.key
+*.env
+*.json
+deploy/
+secrets/
 .gcloudignore
 .git/
 .gitignore
 .gitattributes
 .github/
-deploy/
 docs/
 postman/
 tests/
