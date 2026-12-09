@@ -11,8 +11,6 @@ Every value is a parameter. You can change any strategy parameter at runtime wit
 
 > Independent project. Not affiliated with Hydro-Québec, Google or Tesla. Use at your own risk. The open-data feed is raw data (CC BY-NC 4.0); Hydro-Québec's email or push notice prevails, so keep it on.
 
-A showcase of the same design on SAP Integration Suite, with generated iFlows, lives in [WinterCreditSAP](https://github.com/gubp81/WinterCreditSAP).
-
 ## How it works
 
 ```mermaid
@@ -131,7 +129,7 @@ curl -H "Authorization: Bearer $(gcloud auth print-identity-token)" "$(gcloud fu
 
 ## Setup
 
-Run the setup in [Cloud Shell](https://shell.cloud.google.com), which has `gcloud`, `git`, `python3` and `openssl`, or on your own computer with the [Google Cloud CLI](https://cloud.google.com/sdk/docs/install). On Windows, install it with `winget install --id Google.CloudSDK -e` and run the scripts from Git Bash. The repository is private, so cloning it in Cloud Shell needs a GitHub token with read access to it, or an SSH key.
+Run the setup in [Cloud Shell](https://shell.cloud.google.com), which has `gcloud`, `git`, `python3` and `openssl`, or on your own computer with the [Google Cloud CLI](https://cloud.google.com/sdk/docs/install). On Windows, install it with `winget install --id Google.CloudSDK -e` and run the scripts from Git Bash. Clone the repository with `git clone https://github.com/gubp81/WinterCreditOptimization.git`.
 
 ### 1. Google Cloud project
 
